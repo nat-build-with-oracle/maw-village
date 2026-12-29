@@ -23,6 +23,18 @@ export interface Agent {
   name: string;
   agent: string | null;
   folder: string | null;
+  /** what a person calls it; two of one name are told apart */
+  title: string;
+  /** the space it lives in */
+  team: string | null;
+  /** what it is about, when the server says so */
+  topic: string | null;
+  /** the computer it lives on, when it is another one */
+  host: string | null;
+  /** since when it is in this state (ms), when the server says so */
+  since: number | null;
+  /** the server shows it and takes no words for it */
+  readOnly: boolean;
   cwd: string | null;
   status: PaneStatus;
   active: boolean;
@@ -31,6 +43,8 @@ export interface Agent {
 export interface Fleet {
   agents: Agent[];
   sessions: number;
+  /** open terminals with nobody in them; they are no villagers */
+  shells: number;
 }
 
 const win = () => (typeof window === "undefined" ? null : window);
@@ -143,7 +157,8 @@ export function addressSpace(): "loopback" | "local" | undefined {
 }
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
+  /** code: the server's own word for it, such as target_blocked */
+  constructor(message: string, readonly status: number, readonly code = "") { super(message); }
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -155,10 +170,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (space) request.targetAddressSpace = space;
   const response = await fetch(new URL(path, httpBase()), request);
   if (!response.ok) {
-    throw new ApiError(
-      response.status === 401 ? "operator token required" : `${path} failed`,
-      response.status,
-    );
+    const said = await response.json().catch(() => null) as { error?: string; detail?: string } | null;
+    throw new ApiError(said?.detail ?? `${path} failed`, response.status, said?.error);
   }
   return response.json() as Promise<T>;
 }
@@ -166,8 +179,10 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 export interface RawWindow {
   index: number; name: string; active: boolean;
   cwd?: string; status?: string; agent?: string;
+  // newer servers only; an older one simply does not send them
+  topic?: string; since?: number; readOnly?: boolean;
 }
-export interface RawSession { name: string; windows: RawWindow[]; source?: string }
+export interface RawSession { name: string; label?: string; host?: string; windows: RawWindow[]; source?: string }
 
 function paneStatus(value: string | undefined): PaneStatus {
   return value === "working" || value === "idle" || value === "blocked" || value === "done"
@@ -185,35 +200,52 @@ function folderOf(cwd: string | undefined): string | null {
   return base || null;
 }
 
+/**
+ * What a person calls it: its own name, else the name of its space, else its
+ * folder. An older server puts the engine or the pane's number where the name
+ * belongs; neither is a name.
+ */
+function titleOf(team: string | null, window: RawWindow): string {
+  const name = window.name?.trim();
+  const own = name && name !== window.agent?.trim() && !/^\w+:p\w+$/.test(name) ? name : null;
+  return own ?? team ?? folderOf(window.cwd) ?? name ?? "nameless";
+}
+
 /** Shared by the HTTP fetch and the socket, so both produce identical agents. */
 export function toFleet(sessions: RawSession[]): Fleet {
-  const agents: Agent[] = [];
+  const agents: Agent[] = [], names = new Map<string, number>();
+  let shells = 0;
   for (const session of sessions) {
+    // "server/space": the space is the half a person knows
+    const team = session.label?.split("/").slice(1).join("/").trim() || null;
     for (const window of session.windows ?? []) {
+      if (!window.agent?.trim()) { shells++; continue; }
+      const title = titleOf(team, window), again = (names.get(title) ?? 0) + 1;
+      names.set(title, again);
       agents.push({
         target: `${session.name}:${window.index}`,
         session: session.name,
         window: window.index,
         name: window.name,
-        agent: window.agent?.trim() || null,
+        agent: window.agent.trim(),
         folder: folderOf(window.cwd),
+        title: again > 1 ? `${title} ${again}` : title,
+        team,
+        topic: window.topic?.trim() || null,
+        host: session.host?.trim() || null,
+        since: typeof window.since === "number" && window.since > 0 ? window.since * 1000 : null,
+        readOnly: window.readOnly === true,
         cwd: window.cwd ?? null,
         status: paneStatus(window.status),
         active: !!window.active,
       });
     }
   }
-  return { agents, sessions: sessions.length };
+  return { agents, sessions: sessions.length, shells };
 }
 
 export async function fetchFleet(signal?: AbortSignal): Promise<Fleet> {
   return toFleet(await call<RawSession[]>("/api/sessions", { signal }));
-}
-
-export async function capture(target: string, signal?: AbortSignal): Promise<string> {
-  const data = await call<{ output?: string; text?: string }>(
-    `/api/capture?target=${encodeURIComponent(target)}`, { signal });
-  return data.output ?? data.text ?? "";
 }
 
 export async function send(target: string, text: string): Promise<void> {
@@ -221,13 +253,5 @@ export async function send(target: string, text: string): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ target, text }),
-  });
-}
-
-export async function wake(target: string): Promise<void> {
-  await call("/api/wake", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ target }),
   });
 }

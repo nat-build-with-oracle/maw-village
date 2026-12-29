@@ -52,6 +52,7 @@ export class FleetSocket {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private previewTargets: string[] = [];
   private selected = "";
+  private asked: { target: string; done: (problem?: string) => void } | null = null;
 
   constructor(private readonly events: SocketEvents) {}
 
@@ -94,8 +95,14 @@ export class FleetSocket {
             this.events.onCapture(message.target, message.content);
           }
           return;
+        case "sent":
+          if (message.target === this.asked?.target) this.asked?.done();
+          return;
         case "error":
-          if (typeof message.error === "string") this.events.onError(message.error);
+          if (typeof message.error !== "string") return;
+          if (this.asked && /^(send_failed|target_blocked|operator_token_required_for_writes)$/.test(message.error)) {
+            this.asked.done(message.error);
+          } else this.events.onError(message.error);
           return;
         default:
           return;
@@ -103,6 +110,7 @@ export class FleetSocket {
     };
 
     socket.onclose = (event) => {
+      this.asked?.done("closed");
       if (this.closed) return;
       this.events.onState("closed", event.code === 1006 ? "refused" : String(event.code));
       // Exponential backoff with a 15s ceiling: a laptop that sleeps through a
@@ -131,12 +139,28 @@ export class FleetSocket {
     this.send({ type: "subscribe-previews", targets: this.previewTargets });
   }
 
-  wake(target: string): void { this.send({ type: "wake", target }); }
-
-  sendText(target: string, text: string): void { this.send({ type: "send", target, text }); }
+  /**
+   * One key pressed for somebody who waits with a question. The HTTP door
+   * takes only whole messages and refuses them while a question stands; a
+   * single key goes through here. Settles when the server has said yes or no.
+   */
+  answer(target: string, key: string): Promise<void> {
+    if (this.ws?.readyState !== WebSocket.OPEN) return Promise.reject(new Error("closed"));
+    if (this.asked) return Promise.reject(new Error("busy"));
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => this.asked?.done("silent"), 8000);
+      this.asked = { target, done: problem => {
+        clearTimeout(timer);
+        this.asked = null;
+        if (problem) reject(new Error(problem)); else resolve();
+      } };
+      this.send({ type: "send", target, text: key });
+    });
+  }
 
   close(): void {
     this.closed = true;
+    this.asked?.done("closed");
     if (this.timer) clearTimeout(this.timer);
     this.ws?.close();
     this.ws = null;

@@ -14,6 +14,14 @@
   --leaf: #4a8f3c;
   --berry: #c8452a;
   --sun: #e8a33d;
+  --quiet: #75644c;
+  --work: #4a8f3c;
+  --done: #d9a520;
+  --field: #ffffff;
+  --gold: #8a6100;
+  --glass: #fdf6e6;
+  --press: #3f7d33;
+  --letters: system-ui, "Noto Sans Thai", "Thonburi", sans-serif;
   color-scheme: light;
 }
 
@@ -23,7 +31,7 @@ body {
   margin: 0;
   font-family: "Silkscreen", system-ui, sans-serif;
   color: var(--ink);
-  background: #bfe3f0;
+  background: #cfe8f2;
   overflow: hidden;
 }
 
@@ -33,21 +41,7 @@ body {
 
 .app { position: fixed; inset: 0; }
 /* Its own layer: whatever is lettered in the field stays below the panel and the sheets. */
-.stage { position: absolute; inset: 0; isolation: isolate; }
-
-.empty {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  padding: 2rem;
-  max-width: 44ch;
-  margin: 0 auto;
-  text-align: center;
-  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 0.875rem;
-  line-height: 1.7;
-  color: var(--ink-soft);
-}
+.stage { position: absolute; inset: 0; isolation: isolate; overflow: clip; transition: filter 0.4s; }
 
 /* ── HUD ─────────────────────────────────────────────────────────────── */
 
@@ -56,10 +50,11 @@ body {
   top: 0; left: 0; right: 0;
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.6rem 1rem;
   flex-wrap: wrap;
-  padding: 0.75rem 1rem;
-  background: linear-gradient(to bottom, #fdf6e6f2, #fdf6e6cc 70%, transparent);
+  padding: 0.5rem 1rem;
+  background: color-mix(in srgb, var(--glass) 92%, transparent);
+  border-bottom: 2px solid var(--paper-edge);
 }
 
 .hud h1 {
@@ -71,7 +66,7 @@ body {
 
 .tally { display: flex; gap: 1.1rem; margin: 0; }
 .tally div { display: flex; flex-direction: column; gap: 0.1rem; }
-.tally dt { font-size: 0.5rem; letter-spacing: 0.08em; color: var(--ink-soft); text-transform: uppercase; }
+.tally dt { font-size: 12px; color: var(--ink-soft); }
 .tally dd {
   margin: 0;
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
@@ -80,33 +75,59 @@ body {
   line-height: 1;
 }
 .tally [data-alert] dd { color: var(--berry); }
-
-.search, .hud button {
+.tally dd button {
+  /* a thumb wide without making the header higher */
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
   font: inherit;
-  font-size: 0.6rem;
-  padding: 0.45rem 0.7rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tally dd button::after { content: ""; position: absolute; inset: -22px -18px -8px; }
+
+.search, .hud > button {
+  font: inherit;
+  font-size: 13px;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
   background: var(--paper);
   border: 2px solid var(--paper-edge);
   border-radius: 4px;
   color: var(--ink);
 }
 
-.search { flex: 1 1 10rem; min-width: 0; }
-.search::placeholder { color: #a08d70; }
-.hud button { cursor: pointer; }
-.hud button:hover { border-color: var(--wood); }
+.finder { position: relative; flex: 1 1 11rem; min-width: 0; }
+/* 16 px, or a phone zooms into the field */
+.search { width: 100%; font: 500 16px/1.3 var(--letters); }
+.search::placeholder { color: var(--quiet); }
+.finder output {
+  position: absolute;
+  right: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 500 13px var(--letters);
+  color: var(--ink-soft);
+  background: var(--paper);
+  pointer-events: none;
+}
+.hud > button { cursor: pointer; }
+.hud > button:hover { border-color: var(--wood); }
 
 .link {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.55rem;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 
 .link-host { font-family: "JetBrains Mono Variable", ui-monospace, monospace; }
 
-.lamp { width: 8px; height: 8px; border-radius: 50%; background: #b0a890; }
+.lamp { width: 10px; height: 10px; border-radius: 50%; background: #b0a890; }
 .link[data-stream="open"] .lamp { background: var(--leaf); }
 .link[data-stream="connecting"] .lamp { background: var(--sun); animation: blink 1.3s ease-in-out infinite; }
 .link[data-stream="closed"] .lamp { background: var(--berry); }
@@ -121,9 +142,9 @@ body {
   display: flex;
   gap: 0.9rem;
   flex-wrap: wrap;
-  font-size: 0.55rem;
+  font-size: 12px;
   color: var(--ink);
-  background: #fdf6e6d9;
+  background: color-mix(in srgb, var(--glass) 88%, transparent);
   border: 2px solid var(--paper-edge);
   border-radius: 4px;
   padding: 0.45rem 0.65rem;
@@ -153,29 +174,33 @@ body {
   padding: 0.9rem 1rem 0.5rem;
 }
 
-.panel-head h2 { margin: 0; font-size: 0.85rem; color: var(--wood); }
+.panel-head h2 { margin: 0; font: 700 18px/1.3 var(--letters); color: var(--wood); overflow-wrap: anywhere; }
+.panel-topic { margin: 0.35rem 0 0; font: 400 14px/1.4 var(--letters); color: var(--ink); }
 
 .panel-sub {
   margin: 0.35rem 0 0;
   display: flex;
-  gap: 0.6rem;
-  font-size: 0.55rem;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  font: 500 13px/1.3 var(--letters);
   color: var(--ink-soft);
 }
 
-.panel-status { text-transform: uppercase; letter-spacing: 0.06em; }
+.panel-status { font-weight: 700; }
 .panel-status[data-status="working"] { color: var(--leaf); }
 .panel-status[data-status="blocked"] { color: var(--berry); }
-.panel-status[data-status="done"] { color: var(--sun); }
+.panel-status[data-status="done"] { color: var(--gold); }
 
 .panel-close {
   background: transparent;
   border: 0;
-  font: inherit;
-  font-size: 0.8rem;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -0.4rem -0.5rem 0 0;
+  font: 500 20px var(--letters);
   color: var(--ink-soft);
   cursor: pointer;
-  padding: 0.2rem 0.35rem;
 }
 .panel-close:hover { color: var(--berry); }
 
@@ -183,8 +208,8 @@ body {
   margin: 0;
   padding: 0 1rem 0.6rem;
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 0.625rem;
-  color: #8a785e;
+  font-size: 12px;
+  color: var(--quiet);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -192,13 +217,14 @@ body {
 
 .panel-body {
   flex: 1;
+  min-height: 6rem;
   margin: 0 1rem;
   padding: 0.8rem;
   overflow: auto;
   background: #2b2419;
   border-radius: 4px;
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 0.75rem;
+  font-size: 13px;
   line-height: 1.5;
   color: #e6dcc6;
   white-space: pre-wrap;
@@ -210,30 +236,28 @@ body {
 .panel-compose input {
   flex: 1;
   min-width: 0;
-  padding: 0.5rem 0.6rem;
-  background: #fff;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  background: var(--field);
   border: 2px solid var(--paper-edge);
   border-radius: 4px;
-  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 0.75rem;
+  font: 400 16px/1.3 var(--letters);
   color: var(--ink);
 }
 
-.panel-compose input:disabled { background: #efe6d2; color: #9c8a6e; }
-
 .panel-compose button {
-  font: inherit;
-  font-size: 0.6rem;
-  padding: 0.5rem 0.75rem;
+  font: 600 15px var(--letters);
+  min-height: 44px;
+  min-width: 5.2rem;
+  padding: 0.5rem 0.9rem;
   border: 0;
   border-radius: 4px;
-  background: var(--leaf);
+  background: var(--press);
   color: #fff;
   cursor: pointer;
 }
 
-.panel-compose .panel-wake { background: var(--sun); }
-.panel-compose button:disabled { background: #cabfa8; cursor: not-allowed; }
+.panel-compose button:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Sheets and notices ──────────────────────────────────────────────── */
 
@@ -256,33 +280,48 @@ body {
   box-shadow: 0 20px 50px #00000033;
 }
 
-.sheet h2 { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--wood); }
+.sheet h2, .door h2 { margin: 0 0 0.5rem; font: 700 20px/1.3 var(--letters); color: var(--wood); }
 
-.sheet p {
-  margin: 0 0 1rem;
-  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 0.75rem;
-  line-height: 1.7;
-  color: var(--ink-soft);
+.sheet p, .door p { margin: 0 0 1rem; font: 400 15px/1.55 var(--letters); color: var(--ink); }
+.sheet code { font-size: 0.9em; overflow-wrap: anywhere; }
+
+/* ── The door: what stands between the page and the fleet ────────────── */
+
+.door {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: min(30rem, calc(100% - 2rem));
+  padding: 1.4rem 1.5rem;
+  background: var(--paper);
+  border: 3px solid var(--paper-edge);
+  border-radius: 6px;
+  box-shadow: 0 12px 34px #00000033;
 }
+.door p:last-child { margin-bottom: 0; }
+.door-ways { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.app[data-lost] .stage { filter: grayscale(0.95) brightness(0.88); }
 
 .sheet input {
   width: 100%;
+  min-height: 44px;
   padding: 0.55rem 0.7rem;
+  background: var(--field);
+  color: var(--ink);
   border: 2px solid var(--paper-edge);
   border-radius: 4px;
-  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 0.75rem;
+  font: 400 16px/1.3 "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
-.sheet button {
-  margin-top: 0.8rem;
-  font: inherit;
-  font-size: 0.6rem;
-  padding: 0.55rem 0.9rem;
+.sheet button { margin-top: 0.8rem; }
+.sheet button, .door button, .said button, .whole {
+  min-height: 44px;
+  font: 600 15px var(--letters);
+  padding: 0.5rem 1rem;
   border: 0;
   border-radius: 4px;
-  background: var(--leaf);
+  background: var(--press);
   color: #fff;
   cursor: pointer;
 }
@@ -294,91 +333,122 @@ body {
   transform: translateX(-50%);
   margin: 0;
   padding: 0.5rem 0.9rem;
-  font-size: 0.6rem;
+  font: 500 15px var(--letters);
   background: var(--paper);
   border: 2px solid var(--paper-edge);
   border-radius: 4px;
   box-shadow: 0 6px 18px #00000026;
 }
 
-@media (max-width: 760px) {
-  .panel { width: 100%; }
-  .legend { display: none; }
+/* No room to spare: the name of the page and of the computer step back, not the villagers. */
+@media (max-width: 900px) {
+  .panel { width: 100%; border-left: 0; }
+  .hud h1, .link-host { display: none; }
+  .legend { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; justify-content: center; font: 500 12px var(--letters); gap: 0.3rem 0.8rem; }
+  .legend .build { display: none; }
+}
+@media (max-width: 560px) {
+  .hud { padding: 0.4rem 0.6rem; gap: 0.4rem 0.6rem; }
+  .hud > button { padding: 0.4rem 0.6rem; }
+  .tally { gap: 0.8rem; }
+  .finder { order: 9; flex-basis: 100%; }
+  .link { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; }
 }
 
-/* ── Dreams ──────────────────────────────────────────────────────────── */
+/* ── Its question, and what became of an answer ──────────────────────── */
 
-/* A thought bubble with a terminal inside it. Paper, not glass: it belongs to
-   the village, not to the HUD. */
-.dream {
-  position: relative;
-  width: 17rem;
-  padding: 0.45rem 0.55rem;
-  background: var(--paper);
-  border: 2px solid var(--paper-edge);
-  border-radius: 8px;
-  box-shadow: 0 6px 16px #2b241933;
+.asks { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.8rem 1rem 0; }
+.asks h3 { margin: 0; font: 700 16px/1.4 var(--letters); color: var(--ink); }
+.asks button {
+  display: flex;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  font: 500 15px/1.4 var(--letters);
+  color: var(--ink);
+  background: var(--field);
+  border: 2px solid var(--berry);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.asks button b { color: var(--berry); }
+.asks button:hover:not(:disabled) { background: var(--paper-edge); }
+.asks button:disabled { opacity: 0.6; cursor: default; }
+
+.said { margin: 0; padding: 0.7rem 1rem 0; font: 500 14px/1.45 var(--letters); color: var(--ink-soft); }
+.said:last-child { padding-bottom: 1rem; }
+.said[data-bad] { color: var(--berry); }
+.said button { margin-left: 0.4rem; }
+
+/* ── Names in the field ──────────────────────────────────────────────── */
+
+.field.here { cursor: pointer; }
+.names { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+
+.tag {
+  position: absolute;
+  left: 0; top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: var(--wide, 11rem);
+  padding: 0.12rem 0.45rem 0.16rem;
+  font: 600 12px/1.35 var(--letters);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  border: 0;
+  border-radius: 5px;
+  white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
 }
+.tag b, .tag i { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tag b { font-weight: 600; }
+.tag span { display: flex; gap: 0.4rem; max-width: 100%; font-weight: 400; color: var(--ink-soft); }
+.tag i, .tag em { font-style: normal; }
+/* the minutes stay whole, the words give way */
+.tag em { flex: none; }
+/* what somebody does or asks may take more room than a name */
+.tag:has(span) { max-width: max(var(--wide, 11rem), 10rem); background: var(--paper); }
+.tag[data-status="working"] { box-shadow: 0 0 0 2px var(--work); }
+.tag[data-status="done"] { box-shadow: 0 0 0 1.5px var(--done); }
+.tag[data-status="blocked"] { background: #bf3d22; color: #fff; box-shadow: 0 2px 10px #c8452a88; }
+.tag[data-status="blocked"] span { color: #fff; }
+.tag:hover, .tag:focus-visible, .tag[data-open] { max-width: 18rem; z-index: 1; }
+.tag:focus-visible, .tag[data-open] { outline: 3px solid var(--sun); outline-offset: 2px; }
+.tag[data-pale] { opacity: 0.3; }
+.tag.aside { opacity: 0; pointer-events: none; }
 
-.dream pre {
-  margin: 0;
-  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
-  font-size: 7px;
-  line-height: 1.45;
-  color: #4a3f2f;
-  white-space: pre;
-  overflow: hidden;
-  max-height: 5.2rem;
+.whole { position: absolute; right: 1rem; bottom: 0.9rem; box-shadow: 0 4px 14px #00000033; }
+@media (max-width: 900px) { .whole { bottom: 4.2rem; right: 0.5rem; } }
+
+.build { color: var(--quiet); font-family: "JetBrains Mono Variable", ui-monospace, monospace; }
+
+/* ── Night, when the device is dark ──────────────────────────────────── */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f1e7d3;
+    --ink-soft: #c6b99e;
+    --paper: #1d2436;
+    --paper-edge: #39435e;
+    --wood: #e2b483;
+    --leaf: #6fbf5a;
+    --berry: #ff8464;
+    --quiet: #a99c84;
+    --gold: #f0c24b;
+    --field: #131a2a;
+    --glass: #0f1930;
+    --work: #ffbe5c;
+    --done: #a98a34;
+    color-scheme: dark;
+  }
+  body { background: #0c1730; }
+  .panel-body { background: #0d1220; }
+  .scrim { background: #050914aa; }
 }
-
-.dream-tail {
-  position: absolute;
-  left: 50%;
-  bottom: -9px;
-  width: 10px;
-  height: 10px;
-  transform: translateX(-50%) rotate(45deg);
-  background: var(--paper);
-  border-right: 2px solid var(--paper-edge);
-  border-bottom: 2px solid var(--paper-edge);
-}
-
-.dream-working { border-color: #86bf6a; }
-.dream-working .dream-tail { border-color: #86bf6a; }
-.dream-blocked { border-color: var(--berry); }
-.dream-blocked .dream-tail { border-color: var(--berry); }
-.dream-asleep { opacity: 0.94; }
-
-.dream:hover { border-color: var(--sun); }
-
-/* The name on a signpost. */
-.sign {
-  display: block;
-  max-width: 14rem;
-  padding: 0.2rem 0.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 600 12px/1.3 system-ui, "Noto Sans Thai", sans-serif;
-  color: #5b4630;
-  background: #f3e2c0;
-  border-radius: 3px;
-  box-shadow: 0 1px 4px #2b241940;
-}
-
-.zzz {
-  font-family: "Silkscreen", system-ui, sans-serif;
-  font-size: 13px;
-  color: #6b7f96;
-  text-shadow: 0 1px 0 #ffffff80;
-  pointer-events: none;
-  user-select: none;
-}
-
-.build { color: #9c8a6e; font-family: "JetBrains Mono Variable", ui-monospace, monospace; }

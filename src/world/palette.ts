@@ -2,14 +2,15 @@
 // this one is broad daylight on purpose — the fleet as somewhere you'd want to
 // stand, not a console you monitor.
 
-export const SKY = "#bfe3f0";
-export const FOG = "#cfe8f2";
-export const GRASS = "#8fc14f";
 export const GRASS_DARK = "#7aad42";
 export const SOIL = "#8d6248";
 export const SOIL_DARK = "#75503a";
-export const PATH = "#d9c08f";
-export const WOOD = "#a9754a";
+
+/** The valley follows the device: day in the light, night in the dark. */
+export const SKIES = {
+  day: { grass: "#8fc14f", path: "#d9c08f", fog: "#cfe8f2", around: "#ffffff", aroundPower: 0.85, sun: "#ffffff", sunPower: 1.5 },
+  night: { grass: "#66904f", path: "#b8895a", fog: "#0c1730", around: "#8fa6e0", aroundPower: 0.62, sun: "#a9c1ff", sunPower: 0.75 },
+} as const;
 
 /** Status drives the crop. A field you can read from across the valley. */
 export const CROP = {
@@ -21,7 +22,7 @@ export const CROP = {
 } as const;
 
 export const CROP_HEIGHT = {
-  working: 1.0,
+  working: 0.45,        // a sprout; it grows with the minutes at work, see Plot
   blocked: 0.45,
   idle: 0.55,
   done: 0.9,

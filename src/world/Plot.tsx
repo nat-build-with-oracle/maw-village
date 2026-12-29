@@ -1,107 +1,68 @@
-import { useRef, useState } from "react";
+import { memo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
-import type { Mesh } from "three";
-import { CROP, CROP_HEIGHT, SOIL, SOIL_DARK, WOOD } from "./palette";
+import { AdditiveBlending, type Mesh } from "three";
+import { CONE, glow } from "./bodies";
+import { CROP, CROP_HEIGHT } from "./palette";
 import { Villager } from "./Villager";
-import { Dream, Sleeping } from "./Dream";
-import type { Agent } from "../lib/api";
+import type { PaneStatus } from "../lib/api";
 
 /**
  * One agent, as a plot of land with a villager tending it.
  *
- * The crop is the status: a working pane grows tall and green, a blocked one
- * wilts red and short, a finished one turns gold. That mapping is the whole
- * interface — you read the field, not a legend.
+ * The crop is the status: a working pane grows green for as long as it is at
+ * it, a blocked one wilts red and short, a finished one turns gold. That
+ * mapping is the whole interface — you read the field, not a legend.
  */
-export function Plot({ agent, position, selected, preview, onOpen, onHover }: {
-  agent: Agent;
-  position: [number, number, number];
-  selected: boolean;
-  preview: string | undefined;
-  onOpen: () => void;
-  onHover: (target: string | null) => void;
+export const Plot = memo(function Plot({ x, z, status, engine, minutes, night, still, mark }: {
+  x: number;
+  z: number;
+  status: PaneStatus;
+  engine: string | null;
+  /** how long it has been at work */
+  minutes: number;
+  night: boolean;
+  still: boolean;
+  /** open: its terminal is being read; near: a mouse or the keyboard is on it */
+  mark: "open" | "near" | null;
 }) {
-  const [hovered, setHovered] = useState(false);
   const crop = useRef<Mesh>(null);
   const phase = useRef(Math.random() * Math.PI * 2);
+  const working = status === "working", blocked = status === "blocked";
+  // a sprout at first, full height after an hour
+  const height = CROP_HEIGHT[status] + (working ? 1.05 * Math.min(1, minutes / 60) : 0);
 
-  const height = CROP_HEIGHT[agent.status];
-  const color = CROP[agent.status];
-  const working = agent.status === "working";
-
-  useFrame((state) => {
-    const time = state.clock.elapsedTime;
-    if (crop.current) {
-      crop.current.rotation.z = Math.sin(time * 1.1 + phase.current) * (working ? 0.07 : 0.03);
-    }
+  useFrame(state => {
+    if (crop.current) crop.current.rotation.z = working && !still ? Math.sin(state.clock.elapsedTime * 1.1 + phase.current) * 0.07 : 0;
   });
 
-  const label = agent.folder ?? agent.session;
-  const asleep = agent.status === "idle" || agent.status === "unknown" || agent.status === "done";
-  // Unasked for the ones that are doing something; on request for the rest.
-  const showDream = (working || agent.status === "blocked" || hovered || selected) && !!preview;
-
   return (
-    <group position={position}>
-      {/* Tilled soil */}
-      <mesh receiveShadow position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.6, 2.6]} />
-        <meshStandardMaterial color={selected ? SOIL : SOIL_DARK} />
-      </mesh>
-      {/* Furrows, so the plot reads as tended rather than as a brown square */}
-      {[-0.8, 0, 0.8].map(offset => (
-        <mesh key={offset} position={[offset, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.28, 2.4]} />
-          <meshStandardMaterial color={SOIL} />
-        </mesh>
-      ))}
-
-      {/* The crop: status made physical */}
-      <mesh
-        ref={crop}
-        castShadow
-        position={[0, height / 2 + 0.05, 0]}
-        onClick={event => { event.stopPropagation(); onOpen(); }}
-        onPointerOver={event => { event.stopPropagation(); setHovered(true); onHover(agent.target); document.body.style.cursor = "pointer"; }}
-        onPointerOut={() => { setHovered(false); onHover(null); document.body.style.cursor = "auto"; }}
-      >
-        <coneGeometry args={[0.55, height, 7]} />
-        <meshStandardMaterial color={color} flatShading />
+    <group position={[x, 0, z]}>
+      <mesh ref={crop} castShadow geometry={CONE} position={[0, 0.05, 0]} scale={[1, height, 1]}>
+        <meshStandardMaterial color={CROP[status]} flatShading />
       </mesh>
 
-      <Villager status={agent.status} engine={agent.agent} />
+      <Villager status={status} engine={engine} still={still} />
 
-      {/* A working villager dreams out loud; a sleeper only when you lean in. */}
-      {showDream && (
-        <Dream
-          text={preview ?? ""}
-          tone={agent.status === "blocked" ? "blocked" : working ? "working" : "asleep"}
-          onOpen={onOpen}
-        />
-      )}
-      {asleep && !hovered && !selected && <Sleeping />}
-
-      {/* Signpost with the folder name — the only text in the field */}
-      <mesh castShadow position={[-1.05, 0.35, 1.0]}>
-        <boxGeometry args={[0.07, 0.7, 0.07]} />
-        <meshStandardMaterial color={WOOD} />
-      </mesh>
-      {(hovered || selected || agent.status === "blocked") && (
-        // Lettered by the page itself. A text engine in the scene starts a worker
-        // from blob: and fetches a font from elsewhere; the policy forbids both,
-        // and the whole valley waited for it.
-        <Html center position={[-1.05, 0.95, 1.0]} zIndexRange={[30, 21]} style={{ pointerEvents: "none" }}>
-          <span className="sign">{label}</span>
-        </Html>
+      {/* At night a light burns only where somebody works, and a red one where somebody waits. */}
+      {night && (working || blocked) && (
+        <group position={[0.5, 0, 0.75]}>
+          <mesh position={[0, 0.36, 0]}>
+            <boxGeometry args={[0.15, 0.2, 0.15]} />
+            <meshBasicMaterial color={working ? "#ffe09a" : "#ff7a58"} />
+          </mesh>
+          <mesh position={[0, 0.07, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[2.1, 40]} />
+            <meshBasicMaterial map={glow()} color={working ? "#ffb84d" : "#ff4a2a"} transparent opacity={0.75} blending={AdditiveBlending} depthWrite={false} />
+          </mesh>
+        </group>
       )}
 
-      {selected && (
+      {mark && (
         <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.5, 1.7, 24]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.75} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={mark === "open" ? 0.85 : 0.35} />
         </mesh>
       )}
     </group>
   );
-}
+});
