@@ -7,7 +7,7 @@ A Harvest Moon for your fleet. Every agent is a villager tending a plot; the
 crop is its status, and the ones that are working dream their terminal out loud.
 
 ```
-village.buildwithoracle.com/?host=http://127.0.0.1:3457
+village.buildwithoracle.com
 ```
 
 ## How to read the field
@@ -28,7 +28,7 @@ type back into it.
 
 ## Pointing it at a fleet
 
-`?host=` is read once, remembered, then stripped from the address bar. Press
+A link may name another server with `?host=`: the page asks first, and the key goes only to the server it was typed for. Press
 <kbd>h</kbd> to change it, <kbd>t</kbd> for the operator token, <kbd>Esc</kbd>
 to close.
 
@@ -42,7 +42,7 @@ maw herdr serve --insecure-no-token --listen 127.0.0.1:3488 --demo-minutes 60 \
 
 # from a page you are serving yourself, loopback is already allowed
 maw herdr serve --insecure-no-token --listen 127.0.0.1:3488 --demo-minutes 60
-maw herdr serve --token-file ~/.maw-herdr-token --listen 127.0.0.1:3457
+maw herdr serve --token-file ~/.maw-herdr-token --listen 127.0.0.1:3456
 ```
 
 Loopback pages and `god.buildwithoracle.com` are allowed without asking. Any

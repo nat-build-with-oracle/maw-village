@@ -211,7 +211,7 @@ export default function App() {
               }}>
                 <h2>Where is the fleet?</h2>
                 <p>The address of a running <code>maw herdr serve</code>. Blank means this page's own origin.</p>
-                <input name="host" defaultValue={origin ?? ""} placeholder="http://127.0.0.1:3457" autoFocus spellCheck={false} />
+                <input name="host" defaultValue={origin ?? ""} placeholder="http://127.0.0.1:3456" autoFocus spellCheck={false} />
                 <button type="submit">Point the village</button>
               </form>
             ) : (

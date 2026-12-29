@@ -1,14 +1,18 @@
-// Backend resolution. Deliberately the same contract god.buildwithoracle.com
-// uses, so one fleet can be read by either UI without reconfiguring anything:
+// Which server this page talks to, and who gets the key:
 //
-//   ?host=http://white.local:3457   → remembered, then stripped from the URL
-//   nothing                         → same origin
+//   nothing chosen      → the server of this very computer on the public page, else the page's own origin
+//   ?host=…  in a link  → a link may name a server; the person is asked before the page goes there
+//   the key             → belongs to the one server it was typed for, and goes to no other
 //
 // Everything below talks to `maw herdr serve`: /api/sessions, /api/agents,
 // /api/capture, /api/send, /api/wake, and the /ws socket.
 
 const STORAGE_KEY = "maw-host";
 const TOKEN_KEY = "maw-token";
+/** the server the key was typed for */
+const TOKEN_HOST_KEY = "maw-token-host";
+/** where "maw herdr serve" stands on one's own computer */
+const HOME = "http://localhost:3456";
 
 export type PaneStatus = "working" | "idle" | "blocked" | "done" | "unknown";
 
@@ -34,7 +38,13 @@ const store = () => {
   try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
 };
 
-/** Read ?host= once, persist it, then strip it so a reload is not a re-config. */
+/** A key from before it was tied to a server belongs to the one that is chosen now, not to one that a link names later. */
+function tieKey(): void {
+  const all = store();
+  if (all?.getItem(TOKEN_KEY) && !all.getItem(TOKEN_HOST_KEY)) all.setItem(TOKEN_HOST_KEY, httpBase());
+}
+
+/** A link names a server in ?host=. Naming is not choosing: the person is asked, and then it is taken off the address. */
 function adoptHostParam(): void {
   const location = win()?.location;
   if (!location) return;
@@ -43,7 +53,11 @@ function adoptHostParam(): void {
   if (host === null) return;
   if (host.trim() === "") store()?.removeItem(STORAGE_KEY);
   else {
-    try { store()?.setItem(STORAGE_KEY, normalizeOrigin(host)); } catch { /* unparseable ?host= is ignored */ }
+    try {
+      const origin = normalizeOrigin(host);
+      const asked = `A link asks this page to connect to\n\n${origin}\n\nConnect only to a computer of your own.\nต่อเฉพาะเครื่องของคุณเอง`;
+      if (origin === httpBase() || win()?.confirm(asked)) store()?.setItem(STORAGE_KEY, origin);
+    } catch { /* unparseable ?host= is ignored */ }
   }
   params.delete("host");
   const query = params.toString();
@@ -57,10 +71,9 @@ export function normalizeOrigin(input: string): string {
   return new URL(withScheme).origin;
 }
 
-adoptHostParam();
-
 export function backendOrigin(): string | null {
-  return store()?.getItem(STORAGE_KEY) ?? null;
+  const isPublic = win()?.location.hostname.endsWith(".buildwithoracle.com");
+  return store()?.getItem(STORAGE_KEY) ?? (isPublic ? HOME : null);
 }
 
 export function setBackendOrigin(input: string): void {
@@ -71,18 +84,22 @@ export function clearBackendOrigin(): void {
   store()?.removeItem(STORAGE_KEY);
 }
 
+/** the key for the server that is chosen now; nothing when it was typed for another one */
 export function operatorToken(): string | null {
-  return store()?.getItem(TOKEN_KEY) ?? null;
+  return store()?.getItem(TOKEN_HOST_KEY) === httpBase() ? store()?.getItem(TOKEN_KEY) ?? null : null;
 }
 
 export function setOperatorToken(token: string): void {
-  if (token.trim()) store()?.setItem(TOKEN_KEY, token.trim());
-  else store()?.removeItem(TOKEN_KEY);
+  if (token.trim()) { store()?.setItem(TOKEN_KEY, token.trim()); store()?.setItem(TOKEN_HOST_KEY, httpBase()); }
+  else { store()?.removeItem(TOKEN_KEY); store()?.removeItem(TOKEN_HOST_KEY); }
 }
 
 function httpBase(): string {
-  return backendOrigin() ?? win()?.location.origin ?? "http://127.0.0.1:3457";
+  return backendOrigin() ?? win()?.location.origin ?? HOME;
 }
+
+tieKey();
+adoptHostParam();
 
 export function socketURL(path: string): string {
   const url = new URL(path, httpBase());
