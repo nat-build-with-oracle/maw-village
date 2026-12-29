@@ -4,7 +4,7 @@
 [![Build your own](https://img.shields.io/badge/Build_your_own-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Soul-Brews-Studio/maw-ui-template/generate)
 
 A Harvest Moon for your fleet. Every agent is a villager tending a plot; the
-crop is its status, and the ones that are working dream their terminal out loud.
+crop is its status, and whoever works or waits says so in one line under the name.
 
 ```
 village.buildwithoracle.com
@@ -14,25 +14,41 @@ village.buildwithoracle.com
 
 | You see | It means |
 |---|---|
-| Tall green crop, villager hoeing | working |
-| Short red crop, villager looking around | blocked, wants you |
-| Villager lying down with `z z z` | idle |
-| Gold crop | done |
+| Green crop, villager hoeing | works; the crop grows with the minutes, full height after an hour |
+| Short red crop, villager looking around | waits for you |
+| Gold crop | finished, come and see |
+| Pale green crop, villager lying down | rests |
 
-A working or blocked villager shows a **dream**: a live thought bubble with the
-last lines of its terminal. Sleepers keep theirs to themselves until you hover,
-because sixty-nine open terminals is a wall, not a village.
+Everybody has a name on a sign. Under it, whoever works says at what and for
+how long, and whoever waits says what it asks. Where there is no room, the names
+of those who rest step aside. When the device is dark it is night in the valley:
+a lantern burns where somebody works and a red one where somebody waits.
 
-Click a crop or a dream to open the full pane, still streaming, with a line to
-type back into it.
+Press a plot or a name to read its terminal, still streaming, and to write back.
+Whoever waits shows its question there, with its answers as buttons. What you
+write stays in the field until the server has taken it.
+
+Terminals without an agent are no villagers. Everybody keeps their place when
+others come and go, and once you have moved the camera it is yours; "Whole
+valley" gives it back.
+
+| Key | |
+|---|---|
+| <kbd>⌘K</kbd> or <kbd>/</kbd> | find by name, team, state or folder; <kbd>Enter</kbd> opens the only match, <kbd>Esc</kbd> empties the field |
+| <kbd>Tab</kbd> | from one villager to the next |
+| <kbd>h</kbd> / <kbd>t</kbd> | the computer / its key |
+| <kbd>Esc</kbd> | close |
+
+While nobody works or waits, nothing is drawn. With Reduce Motion nobody moves,
+and behind another tab the page closes its line, so the server rests too.
 
 ## Pointing it at a fleet
 
-A link may name another server with `?host=`: the page asks first, and the key goes only to the server it was typed for. Press
-<kbd>h</kbd> to change it, <kbd>t</kbd> for the operator token, <kbd>Esc</kbd>
-to close.
+A link may name another server with `?host=`: the page asks first, and the key
+goes only to the server it was typed for.
 
-Watching needs nothing. Talking back and waking need the token.
+A server started with a token file wants that key to look as well. Without one
+(`--insecure-no-token`) the page can only watch.
 
 ```bash
 # watching from https://village.buildwithoracle.com — name it, or the backend answers 403
@@ -71,5 +87,6 @@ Built with three.js, React Three Fiber and drei.
 
 ```bash
 bun install && bun run dev
+bun test
 bun run build && bun run deploy
 ```
