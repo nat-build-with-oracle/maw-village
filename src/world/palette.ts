@@ -10,7 +10,6 @@ export const SOIL = "#8d6248";
 export const SOIL_DARK = "#75503a";
 export const PATH = "#d9c08f";
 export const WOOD = "#a9754a";
-export const SIGN = "#f3e2c0";
 
 /** Status drives the crop. A field you can read from across the valley. */
 export const CROP = {
