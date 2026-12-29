@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { MapControls, Sky } from "@react-three/drei";
+import { Part } from "./Part";
 import { Plot } from "./Plot";
 import { GRASS, GRASS_DARK, PATH } from "./palette";
 import type { Agent } from "../lib/api";
@@ -35,7 +36,7 @@ export function Village({ agents, selected, previews, onOpen, onHover }: {
       camera={{ position: cameraPosition, fov: 45, near: 0.5, far: distance * 4 }}
       dpr={[1, 1.75]}
     >
-      <Sky sunPosition={[12, 18, 8]} turbidity={2.4} rayleigh={0.6} />
+      <Part><Sky sunPosition={[12, 18, 8]} turbidity={2.4} rayleigh={0.6} /></Part>
       <fog attach="fog" args={["#cfe8f2", distance * 0.9, distance * 2.6]} />
 
       <ambientLight intensity={0.85} />
@@ -68,19 +69,20 @@ export function Village({ agents, selected, previews, onOpen, onHover }: {
         const column = index % columns;
         const row = Math.floor(index / columns);
         return (
-          <Plot
-            key={agent.target}
-            agent={agent}
-            selected={selected === agent.target}
-            preview={previews[agent.target]}
-            onOpen={() => onOpen(agent)}
-            onHover={onHover}
-            position={[
-              (column - (columns - 1) / 2) * SPACING,
-              0,
-              (row - (rows - 1) / 2) * SPACING,
-            ]}
-          />
+          <Part key={agent.target}>
+            <Plot
+              agent={agent}
+              selected={selected === agent.target}
+              preview={previews[agent.target]}
+              onOpen={() => onOpen(agent)}
+              onHover={onHover}
+              position={[
+                (column - (columns - 1) / 2) * SPACING,
+                0,
+                (row - (rows - 1) / 2) * SPACING,
+              ]}
+            />
+          </Part>
         );
       })}
 

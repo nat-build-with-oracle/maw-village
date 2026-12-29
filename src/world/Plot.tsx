@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Billboard, Text } from "@react-three/drei";
+import { Html } from "@react-three/drei";
 import type { Mesh } from "three";
-import { CROP, CROP_HEIGHT, SIGN, SOIL, SOIL_DARK, WOOD } from "./palette";
+import { CROP, CROP_HEIGHT, SOIL, SOIL_DARK, WOOD } from "./palette";
 import { Villager } from "./Villager";
 import { Dream, Sleeping } from "./Dream";
 import type { Agent } from "../lib/api";
@@ -88,22 +88,12 @@ export function Plot({ agent, position, selected, preview, onOpen, onHover }: {
         <meshStandardMaterial color={WOOD} />
       </mesh>
       {(hovered || selected || agent.status === "blocked") && (
-      <Billboard position={[-1.05, 0.95, 1.0]}>
-        <mesh>
-          <planeGeometry args={[Math.max(1.5, Math.min(label.length * 0.16, 3.2)), 0.42]} />
-          <meshStandardMaterial color={SIGN} />
-        </mesh>
-        <Text
-          position={[0, 0, 0.01]}
-          fontSize={0.19}
-          maxWidth={3}
-          color="#5b4630"
-          anchorX="center"
-          anchorY="middle"
-        >
-          {label}
-        </Text>
-      </Billboard>
+        // Lettered by the page itself. A text engine in the scene starts a worker
+        // from blob: and fetches a font from elsewhere; the policy forbids both,
+        // and the whole valley waited for it.
+        <Html center position={[-1.05, 0.95, 1.0]} zIndexRange={[30, 21]} style={{ pointerEvents: "none" }}>
+          <span className="sign">{label}</span>
+        </Html>
       )}
 
       {selected && (
