@@ -129,7 +129,12 @@ export default function App() {
         return same(current, next) ? current : next;
       }),
       onCapture: (target, content) => { if (target === openRef.current) setDetail(content); },
-      onState: state => { streamingRef.current = state; setStreaming(state); },
+      onState: state => {
+        // the server is silent while nothing changes, so its last word was when the line broke
+        if (streamingRef.current === "open" && state !== "open") setHeard(Date.now());
+        streamingRef.current = state;
+        setStreaming(state);
+      },
       onError: () => { /* what it costs is seen elsewhere: a name without a line, a field without a word */ },
     });
     socketRef.current = socket;
