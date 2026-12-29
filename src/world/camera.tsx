@@ -2,11 +2,11 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Fog, PerspectiveCamera, Vector3 } from "three";
 
-/** Where the camera looks from, seen from what it looks at. */
-const FROM = new Vector3(0, 0.76, 0.7).normalize();
+/** Where the camera looks from, seen from what it looks at: 0 is straight from above. */
+const from = (tilt: number) => new Vector3(0, Math.cos(tilt), Math.sin(tilt));
 const FOV = 45;
 
-export interface View { x: number; z: number; far: number }
+export interface View { x: number; z: number; far: number; tilt: number }
 export interface Area { left: number; right: number; top: number; bottom: number }
 interface Orbit {
   target: Vector3; maxDistance: number; update(): void;
@@ -19,12 +19,14 @@ const point = new Vector3();
 
 /** From where a piece of ground just fills the free part of the window, whatever shape the window has. */
 export function fit(ground: Area, free: Area, width: number, height: number): View {
-  const view = { x: (ground.left + ground.right) / 2, z: (ground.top + ground.bottom) / 2, far: 10 };
+  // an upright window has height to spare: from higher up the rows stand further apart
+  const tilt = width / height < 0.95 ? 0.52 : 0.74, side = from(tilt);
+  const view = { x: (ground.left + ground.right) / 2, z: (ground.top + ground.bottom) / 2, far: 10, tilt };
   const corners = [[ground.left, ground.top], [ground.right, ground.top], [ground.left, ground.bottom], [ground.right, ground.bottom]];
   scratch.aspect = width / height;
   scratch.updateProjectionMatrix();
   const look = (far: number) => {
-    scratch.position.set(view.x, 0, view.z).addScaledVector(FROM, far);
+    scratch.position.set(view.x, 0, view.z).addScaledVector(side, far);
     scratch.lookAt(view.x, 0, view.z);
     scratch.updateMatrixWorld();
   };
@@ -90,7 +92,7 @@ export function Camera({ home, visit, still, onOwn, back }: {
 
   const go = (view: View) => {
     const target = new Vector3(view.x, 0, view.z);
-    goal.current = { target, at: target.clone().addScaledVector(FROM, view.far) };
+    goal.current = { target, at: target.clone().addScaledVector(from(view.tilt), view.far) };
     invalidate();
   };
 

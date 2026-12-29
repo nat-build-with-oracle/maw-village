@@ -352,7 +352,9 @@ body {
   .hud > button { padding: 0.4rem 0.6rem; }
   .tally { gap: 0.8rem; }
   .finder { order: 9; flex-basis: 100%; }
+  /* the lamp stays; when the line is broken the page says so large */
   .link { margin-left: auto; }
+  .link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -414,7 +416,7 @@ body {
 /* the minutes stay whole, the words give way */
 .tag em { flex: none; }
 /* what somebody does or asks may take more room than a name */
-.tag:has(span) { max-width: max(var(--wide, 11rem), 10rem); background: var(--paper); }
+.tag:has(span) { max-width: max(var(--wide, 11rem), 11rem); background: var(--paper); }
 .tag[data-status="working"] { box-shadow: 0 0 0 2px var(--work); }
 .tag[data-status="done"] { box-shadow: 0 0 0 1.5px var(--done); }
 .tag[data-status="blocked"] { background: #bf3d22; color: #fff; box-shadow: 0 2px 10px #c8452a88; }
